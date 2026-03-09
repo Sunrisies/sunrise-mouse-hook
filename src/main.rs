@@ -1,8 +1,10 @@
+use enigo::Direction::Press;
+use enigo::Direction::Release;
+use enigo::{Enigo, Key, Keyboard, Settings};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleA;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::*;
-
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 {
         let mouse_struct = &*(lparam.0 as *const MSLLHOOKSTRUCT);
@@ -17,18 +19,26 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 let button = ((mouse_struct.mouseData >> 16) & 0xFFFF) as u16;
                 match button {
                     XBUTTON1 => {
-                        println!(
-                            "侧键1按下 (后退): ({}, {})",
-                            mouse_struct.pt.x, mouse_struct.pt.y
-                        );
+                        println!("侧键1按下 (后退) -> 模拟 Ctrl+C");
+                        // 使用 enigo 模拟键盘输入
+                        let mut enigo = Enigo::new(&Settings::default()).unwrap();
+                        enigo.key(Key::Control, Press).unwrap();
+                        enigo.key(Key::Unicode('c'), Press).unwrap();
+                        enigo.key(Key::Unicode('c'), Release).unwrap();
+                        enigo.key(Key::Control, Release).unwrap();
+
                         // 返回非零值以阻止事件传递
                         return LRESULT(1);
                     }
                     XBUTTON2 => {
-                        println!(
-                            "侧键2按下 (前进): ({}, {})",
-                            mouse_struct.pt.x, mouse_struct.pt.y
-                        );
+                        println!("侧键2按下 (前进) -> 模拟 Ctrl+V");
+                        // 使用 enigo 模拟键盘输入
+                        let mut enigo = Enigo::new(&Settings::default()).unwrap();
+                        enigo.key(Key::Control, Press).unwrap();
+                        enigo.key(Key::Unicode('v'), Press).unwrap();
+                        enigo.key(Key::Unicode('v'), Release).unwrap();
+                        enigo.key(Key::Control, Release).unwrap();
+
                         // 返回非零值以阻止事件传递
                         return LRESULT(1);
                     }
@@ -65,13 +75,6 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 }
             }
 
-            WM_MOUSEWHEEL => {
-                // let delta = HIWORD(mouse_struct.mouseData as i32) as i16;
-                // println!(
-                //     "鼠标滚轮: {} (位置: {}, {})",
-                //     delta, mouse_struct.pt.x, mouse_struct.pt.y
-                // );
-            }
             _ => println!("其他鼠标事件: {}", wparam.0),
         }
     }
